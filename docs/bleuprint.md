@@ -1,161 +1,161 @@
-# Blueprint Aplikasi Stock Sheets
+# Stock Sheets Application Blueprint
 
-## Tujuan
+## Purpose
 
-Aplikasi memungkinkan customer mengelola produk, stok, barang masuk, dan mutasi melalui antarmuka web dengan dashboard sebagai halaman utama. Customer masuk menggunakan Google OAuth, lalu aplikasi menggunakan Google Spreadsheet sebagai media penyimpanan dan ledger persediaan.
+The application allows customers to manage products, inventory, incoming goods, and stock movements through a web interface, with the dashboard serving as the main page. Customers sign in using Google OAuth, and the application uses Google Sheets as its storage medium and inventory ledger.
 
-## Flow Utama
+## Main Flow
 
 ```mermaid
 flowchart TD
-    A([Customer]) --> B[/Login dengan Google OAuth/]
-    B --> C[Proses login]
-    C --> D{Login berhasil?}
-    D -- Tidak --> E[Tampilkan kegagalan login]
+    A([Customer]) --> B[/Sign in with Google OAuth/]
+    B --> C[Process sign-in]
+    C --> D{Sign-in successful?}
+    D -- No --> E[Display sign-in failure]
     E --> B
-    D -- Ya --> F{Spreadsheet tersedia?}
-    F -- Tidak --> G[/Buat spreadsheet/]
-    G --> H[Inisialisasi struktur spreadsheet]
+    D -- Yes --> F{Spreadsheet available?}
+    F -- No --> G[/Create spreadsheet/]
+    G --> H[Initialize spreadsheet structure]
     H --> I[Dashboard]
-    F -- Ya --> I
-    I --> K[CRUD produk dan stok]
-    I --> L[Barang masuk dan mutasi stok]
-    K --> J[(Simpan ke spreadsheet)]
+    F -- Yes --> I
+    I --> K[Product and inventory CRUD]
+    I --> L[Incoming goods and stock movements]
+    K --> J[(Save to spreadsheet)]
     L --> J
-    J --> M[Hitung ulang stok dari transaksi]
+    J --> M[Recalculate inventory from transactions]
     M --> I
 ```
 
-## Detail Alur
+## Flow Details
 
-### 1. Login dengan Google OAuth
+### 1. Sign In with Google OAuth
 
-1. Customer memilih aksi login dengan Google.
-2. Aplikasi memulai Google OAuth dengan scope minimum yang diperlukan.
-3. Selama proses login, UI menampilkan loading dan mencegah permintaan login ganda.
-4. Jika login gagal atau dibatalkan:
-   - Loading dihentikan.
-   - Pesan error yang aman ditampilkan.
-   - Customer dapat mencoba login kembali.
-5. Jika login berhasil:
-   - Aplikasi menyimpan state autentikasi melalui Pinia.
-   - Aplikasi melanjutkan ke pengecekan spreadsheet.
+1. The customer selects the option to sign in with Google.
+2. The application initiates Google OAuth with the minimum required scopes.
+3. During the sign-in process, the UI displays a loading state and prevents duplicate sign-in requests.
+4. If sign-in fails or is canceled:
+   - The loading state is cleared.
+   - A safe error message is displayed.
+   - The customer can attempt to sign in again.
+5. If sign-in succeeds:
+   - The application stores the authentication state through Pinia.
+   - The application proceeds to check for the spreadsheet.
 
-### 2. Pengecekan Spreadsheet
+### 2. Spreadsheet Check
 
-1. Aplikasi memeriksa apakah workspace customer sudah memiliki spreadsheet bersama yang digunakan oleh aplikasi.
-2. Pengecekan harus menggunakan workspace ID dan spreadsheet ID yang stabil, tidak hanya mengandalkan nama file atau akun user yang sedang login.
-3. Jika spreadsheet ditemukan, identifier spreadsheet disimpan pada state yang sesuai dan customer diarahkan ke dashboard.
-4. Jika spreadsheet belum ditemukan, aplikasi melanjutkan ke proses pembuatan spreadsheet.
-5. Jika pengecekan gagal karena masalah izin, jaringan, atau API, jangan menganggap spreadsheet tidak ada. Tampilkan error dan sediakan aksi retry.
-6. Pastikan user yang login merupakan anggota workspace dan memiliki izin yang sesuai sebelum memberikan akses ke data.
+1. The application checks whether the customer's workspace already has a shared spreadsheet used by the application.
+2. The check must use stable workspace and spreadsheet IDs rather than relying solely on the file name or the currently signed-in user's account.
+3. If the spreadsheet is found, its identifier is stored in the appropriate state and the customer is directed to the dashboard.
+4. If the spreadsheet is not found, the application proceeds with spreadsheet creation.
+5. If the check fails because of a permissions, network, or API issue, do not assume the spreadsheet does not exist. Display an error and provide a retry action.
+6. Ensure the signed-in user is a workspace member and has the appropriate permissions before granting access to the data.
 
-### 3. Pembuatan Spreadsheet
+### 3. Spreadsheet Creation
 
-1. Aplikasi membuat spreadsheet baru untuk customer.
-2. Aplikasi menginisialisasi sheet, header, dan struktur data produk yang dibutuhkan.
-3. Proses harus idempotent agar retry tidak membuat spreadsheet ganda.
-4. Setelah berhasil, identifier spreadsheet disimpan melalui Pinia dan flow dilanjutkan ke dashboard.
-5. Jika proses gagal, tampilkan error dan sediakan aksi retry tanpa kehilangan session login.
-6. Pembuatan spreadsheet bersama hanya boleh dilakukan oleh role yang berwenang. Spreadsheet kemudian dibagikan kepada anggota workspace sesuai hak aksesnya.
+1. The application creates a new spreadsheet for the customer.
+2. The application initializes the required sheets, headers, and product data structures.
+3. The process must be idempotent so that retries do not create duplicate spreadsheets.
+4. After successful creation, the spreadsheet identifier is stored through Pinia and the flow continues to the dashboard.
+5. If the process fails, display an error and provide a retry action without losing the sign-in session.
+6. Only authorized roles may create a shared spreadsheet. The spreadsheet is then shared with workspace members according to their access rights.
 
-### 4. CRUD Produk
+### 4. Product CRUD
 
-Customer dapat melakukan operasi berikut:
+Customers can perform the following operations:
 
-- Create: menambahkan produk baru ke spreadsheet.
-- Read: mengambil dan menampilkan daftar produk dari spreadsheet.
-- Update: memperbarui produk yang sudah ada.
-- Delete: menghapus produk dengan konfirmasi pengguna.
+- Create: add a new product to the spreadsheet.
+- Read: retrieve and display the product list from the spreadsheet.
+- Update: update an existing product.
+- Delete: delete a product after user confirmation.
 
-Setiap operasi harus memiliki state `idle`, `loading`, `success`, dan `error`. Setelah mutasi berhasil, state lokal harus disinkronkan dengan data spreadsheet tanpa membuat request ganda atau membiarkan response lama menimpa data terbaru.
+Each operation must have `idle`, `loading`, `success`, and `error` states. After a mutation succeeds, the local state must be synchronized with the spreadsheet data without creating duplicate requests or allowing older responses to overwrite the latest data.
 
-Skema kolom produk ditetapkan pada tahap implementasi berdasarkan kebutuhan bisnis. Setiap record harus memiliki identifier unik dan stabil agar update serta delete tidak bergantung pada posisi baris semata.
+The product column schema will be defined during implementation based on business requirements. Each record must have a unique, stable identifier so updates and deletions do not depend solely on row positions.
 
 ### 5. Dashboard
 
-Setelah spreadsheet siap, customer diarahkan ke halaman dashboard. Dashboard menjadi halaman utama untuk memantau kondisi persediaan dan mengakses seluruh fitur.
+Once the spreadsheet is ready, the customer is directed to the dashboard. The dashboard serves as the main page for monitoring inventory conditions and accessing all features.
 
-Informasi minimum pada dashboard:
+The dashboard must display at least the following information:
 
-- Total produk aktif.
-- Total stok saat ini.
-- Produk dengan stok rendah atau habis.
-- Ringkasan barang masuk terbaru.
-- Ringkasan mutasi stok terbaru.
-- Aktivitas terbaru beserta user yang melakukan input.
+- Total active products.
+- Total current inventory.
+- Products that are low in stock or out of stock.
+- A summary of the latest incoming goods.
+- A summary of the latest stock movements.
+- Recent activity and the user who entered it.
 
-Dashboard membaca data hasil kalkulasi dari Pinia store. Komponen dashboard tidak menghitung stok atau memanggil Google Sheets API secara langsung.
+The dashboard reads calculated data from the Pinia store. Dashboard components do not calculate inventory or call the Google Sheets API directly.
 
-### 6. Pengelolaan Stok
+### 6. Inventory Management
 
-Halaman stok menampilkan jumlah stok terkini per produk. Stok tidak boleh menjadi angka yang ditimpa langsung tanpa jejak transaksi. Setiap perubahan kuantitas harus dibuat sebagai barang masuk, mutasi, barang keluar, atau penyesuaian stok yang dapat diaudit.
+The inventory page displays the current quantity for each product. Inventory must not be represented as a number that can be overwritten directly without a transaction trail. Every quantity change must be recorded as incoming goods, a stock movement, outgoing goods, or an auditable stock adjustment.
 
-Operasi yang tersedia:
+Available operations:
 
-- Read: melihat stok terkini dan riwayat perubahan per produk.
-- Create: membuat transaksi yang menambah atau mengurangi stok.
-- Update: mengoreksi transaksi melalui mekanisme koreksi yang tetap meninggalkan audit trail.
-- Delete: membatalkan transaksi melalui status pembatalan atau reversal, bukan menghapus riwayat secara permanen.
+- Read: view current inventory and the change history for each product.
+- Create: create a transaction that increases or decreases inventory.
+- Update: correct a transaction through a correction mechanism that preserves the audit trail.
+- Delete: cancel a transaction through a cancellation status or reversal rather than permanently deleting its history.
 
-### 7. Barang Masuk
+### 7. Incoming Goods
 
-Barang masuk mencatat penambahan stok untuk suatu produk. Setiap transaksi minimum memiliki:
+Incoming goods record an increase in inventory for a product. Each transaction must include at least:
 
-- ID transaksi unik.
-- ID produk.
-- Kuantitas masuk.
-- Tanggal dan waktu transaksi.
-- ID atau identitas user yang melakukan input.
-- Referensi atau catatan opsional.
-- Status transaksi.
-- Waktu pembuatan dan pembaruan.
+- A unique transaction ID.
+- A product ID.
+- The incoming quantity.
+- The transaction date and time.
+- The ID or identity of the user who entered the transaction.
+- An optional reference or note.
+- The transaction status.
+- Creation and update timestamps.
 
-Transaksi barang masuk bersifat append-only. Retry request harus menggunakan idempotency key yang sama agar transaksi tidak tercatat dua kali.
+Incoming-goods transactions are append-only. Retried requests must use the same idempotency key to prevent a transaction from being recorded twice.
 
-### 8. Mutasi Stok
+### 8. Stock Movements
 
-Mutasi menyimpan setiap perubahan stok sebagai transaksi terpisah. Jenis mutasi minimum:
+Stock movements store every inventory change as a separate transaction. The minimum movement types are:
 
-- `IN`: stok bertambah, termasuk barang masuk.
-- `OUT`: stok berkurang, termasuk barang keluar.
-- `ADJUSTMENT`: koreksi stok dengan alasan yang wajib diisi.
-- `TRANSFER`: pemindahan stok antarlokasi jika aplikasi nantinya mendukung lebih dari satu lokasi.
+- `IN`: inventory increases, including incoming goods.
+- `OUT`: inventory decreases, including outgoing goods.
+- `ADJUSTMENT`: an inventory correction with a required reason.
+- `TRANSFER`: an inventory transfer between locations if the application later supports more than one location.
 
-Untuk transfer antarlokasi, pengurangan dari lokasi asal dan penambahan ke lokasi tujuan harus menggunakan satu ID mutasi yang sama. Jika salah satu sisi gagal, transaksi tidak boleh dianggap selesai dan harus dapat direkonsiliasi.
+For transfers between locations, the deduction from the source location and the addition to the destination location must use the same movement ID. If either side fails, the transaction must not be considered complete and must be reconcilable.
 
-### 9. Kalkulasi Stok
+### 9. Inventory Calculation
 
-Stok terkini merupakan nilai hasil kalkulasi dari ledger transaksi, bukan sumber data utama yang dapat diubah secara bebas.
-
-```text
-stok terkini = total IN - total OUT + total ADJUSTMENT
-```
-
-Jika terdapat stok awal, catat sebagai transaksi `IN` atau `ADJUSTMENT` awal. Transaksi berstatus batal, gagal, atau belum selesai tidak boleh masuk ke kalkulasi.
-
-Nilai stok hasil kalkulasi boleh disimpan sebagai snapshot atau cache untuk mempercepat dashboard, tetapi harus dapat dibangun ulang dari ledger transaksi kapan saja.
-
-## Struktur Spreadsheet
-
-Gunakan sheet terpisah agar data master dan ledger tidak tercampur:
+Current inventory is a value calculated from the transaction ledger, not a primary data source that can be modified freely.
 
 ```text
-Products          # master produk
-StockMovements    # ledger seluruh perubahan stok
-StockSnapshots    # cache stok terkini, opsional
-AppMetadata       # versi skema dan konfigurasi spreadsheet
+current inventory = total IN - total OUT + total ADJUSTMENT
 ```
 
-`StockMovements` menjadi sumber kebenaran untuk kalkulasi stok. Jangan menggunakan nomor baris sebagai identifier data.
+If there is an opening balance, record it as an initial `IN` or `ADJUSTMENT` transaction. Transactions with canceled, failed, or incomplete statuses must not be included in the calculation.
 
-## Pembagian Tanggung Jawab
+The calculated inventory value may be stored as a snapshot or cache to improve dashboard performance, but it must be possible to rebuild it from the transaction ledger at any time.
 
-### Folder `api`
+## Spreadsheet Structure
 
-Seluruh caller untuk Google OAuth, Google Drive, dan Google Sheets ditempatkan di folder `api`. Layer ini bertanggung jawab atas request, pemetaan response, dan normalisasi error. Komponen tidak boleh memanggil endpoint secara langsung.
+Use separate sheets to keep master data and the ledger separate:
 
-Contoh pembagian modul:
+```text
+Products          # product master data
+StockMovements    # ledger of all inventory changes
+StockSnapshots    # current inventory cache, optional
+AppMetadata       # schema version and spreadsheet configuration
+```
+
+`StockMovements` is the source of truth for inventory calculations. Do not use row numbers as data identifiers.
+
+## Separation of Responsibilities
+
+### The `api` Folder
+
+All callers for Google OAuth, Google Drive, and Google Sheets are placed in the `api` folder. This layer is responsible for requests, response mapping, and error normalization. Components must not call endpoints directly.
+
+Example module structure:
 
 ```text
 src/api/
@@ -166,9 +166,9 @@ src/api/
 └── stock.api.ts
 ```
 
-### Pinia Store
+### Pinia Stores
 
-Pinia menangani orchestration logic, state, loading, error, dan sinkronisasi data.
+Pinia handles orchestration logic, state, loading, errors, and data synchronization.
 
 ```text
 src/stores/
@@ -179,17 +179,17 @@ src/stores/
 └── stock.ts
 ```
 
-- `auth`: session customer dan status autentikasi.
-- `spreadsheet`: pengecekan, pembuatan, dan identifier spreadsheet.
-- `dashboard`: ringkasan produk, stok, dan aktivitas terbaru.
-- `product`: daftar produk serta operasi create, read, update, dan delete.
-- `stock`: transaksi barang masuk, mutasi, ledger, dan kalkulasi stok.
+- `auth`: customer session and authentication status.
+- `spreadsheet`: spreadsheet checks, creation, and identifier.
+- `dashboard`: summaries of products, inventory, and recent activity.
+- `product`: product list and create, read, update, and delete operations.
+- `stock`: incoming-goods transactions, stock movements, ledger, and inventory calculations.
 
-### Komponen UI
+### UI Components
 
-Komponen hanya menangani presentasi dan interaksi pengguna. Komponen dibuat kecil dan reusable, menggunakan shadcn-vue sebagai fondasi UI, Tailwind CSS untuk styling, dan Lucide Vue untuk ikon.
+Components handle presentation and user interaction only. Components are kept small and reusable, using shadcn-vue as the UI foundation, Tailwind CSS for styling, and Lucide Vue for icons.
 
-Contoh pembagian komponen:
+Example component structure:
 
 ```text
 src/components/
@@ -218,58 +218,58 @@ unauthenticated
   → authenticating
   → authenticated
   → checking_spreadsheet
-  → creating_spreadsheet (jika belum tersedia)
+  → creating_spreadsheet (if not yet available)
   → spreadsheet_ready
   → loading_dashboard
   → ready
 ```
 
-Setiap state asynchronous dapat berakhir pada `error`, lalu kembali ke proses terkait melalui aksi retry yang eksplisit.
+Every asynchronous state may end in `error`, then return to the relevant process through an explicit retry action.
 
-## Pencegahan Race Condition
+## Race Condition Prevention
 
-1. Cegah login, pengecekan spreadsheet, pembuatan spreadsheet, dan mutasi produk berjalan ganda.
-2. Gunakan request ID atau `AbortController` agar response lama tidak menimpa state terbaru.
-3. Terapkan idempotency atau lock pada pembuatan spreadsheet.
-4. Disable tombol submit selama request yang sama masih berlangsung.
-5. Gunakan identifier record, bukan index array atau nomor baris yang mudah berubah.
-6. Setelah create, update, atau delete, sinkronkan state secara deterministik melalui refetch atau optimistic update dengan rollback.
+1. Prevent sign-in, spreadsheet checks, spreadsheet creation, and product mutations from running more than once concurrently.
+2. Use request IDs or `AbortController` so older responses do not overwrite the latest state.
+3. Apply idempotency or locking to spreadsheet creation.
+4. Disable the submit button while the same request is still in progress.
+5. Use record identifiers rather than array indexes or row numbers, which can change easily.
+6. After a create, update, or delete operation, synchronize state deterministically through refetching or an optimistic update with rollback.
 
-## Penggunaan Bersamaan oleh Banyak User
+## Concurrent Use by Multiple Users
 
-1. Setiap transaksi memiliki ID unik, idempotency key, user ID, dan timestamp yang konsisten.
-2. Simpan perubahan stok sebagai baris transaksi baru agar input dua user tidak saling menimpa.
-3. Jangan menggunakan pola read-modify-write terhadap satu sel stok tanpa concurrency guard.
-4. Saat mengubah master produk atau status transaksi, gunakan revision/version check. Tolak perubahan jika data sudah diperbarui user lain dan minta data terbaru.
-5. Lakukan refetch atau rekonsiliasi setelah mutasi berhasil agar seluruh user melihat hasil kalkulasi terbaru.
-6. Jika operasi melibatkan beberapa penulisan, gunakan batch request atau backend dengan mekanisme lock. Jangan menandai transaksi selesai sebelum seluruh penulisan berhasil.
-7. Tampilkan konflik secara eksplisit kepada user; jangan diam-diam menimpa data terbaru.
-8. Simpan audit trail untuk create, correction, cancellation, dan reversal.
-9. Seluruh user dalam satu workspace harus membaca dan menulis ke spreadsheet ID yang sama agar perhitungan stok menggunakan ledger bersama.
-10. Simpan `createdBy`, `updatedBy`, `createdAt`, dan `updatedAt` pada data yang dapat berubah untuk kebutuhan audit.
+1. Each transaction has a unique ID, idempotency key, user ID, and consistent timestamp.
+2. Store inventory changes as new transaction rows so entries from two users do not overwrite each other.
+3. Do not use a read-modify-write pattern on a single inventory cell without a concurrency guard.
+4. When changing product master data or transaction status, use revision or version checks. Reject the change if another user has already updated the data, and request the latest data.
+5. Refetch or reconcile after a mutation succeeds so all users see the latest calculation results.
+6. If an operation involves multiple writes, use a batch request or a backend with a locking mechanism. Do not mark the transaction as complete until all writes have succeeded.
+7. Display conflicts explicitly to users; do not silently overwrite the latest data.
+8. Preserve an audit trail for creation, correction, cancellation, and reversal operations.
+9. All users in a workspace must read from and write to the same spreadsheet ID so inventory calculations use a shared ledger.
+10. Store `createdBy`, `updatedBy`, `createdAt`, and `updatedAt` on mutable data for auditing purposes.
 
-## Keamanan
+## Security
 
-1. Minta scope OAuth paling minimum sesuai kebutuhan aplikasi.
-2. Jangan menyimpan client secret, access token, refresh token, atau credential lain di source code, repository, URL, maupun log.
-3. Jangan menyimpan token persisten di client storage tanpa evaluasi risiko keamanan. Utamakan mekanisme session yang aman.
-4. Seluruh URL Google API dan OAuth harus berasal dari constant yang di-whitelist, bukan hardcoded di komponen.
-5. Jangan menampilkan response internal, token, stack trace, atau detail sensitif pada pesan error UI.
-6. Validasi data produk sebelum dikirim dan validasi kembali response sebelum memasukkannya ke state.
-7. Terapkan role dan permission untuk membedakan user yang hanya boleh melihat, menginput transaksi, mengoreksi transaksi, atau mengelola workspace.
+1. Request only the minimum OAuth scopes required by the application.
+2. Do not store client secrets, access tokens, refresh tokens, or other credentials in source code, repositories, URLs, or logs.
+3. Do not store persistent tokens in client storage without evaluating the security risks. Prefer secure session mechanisms.
+4. All Google API and OAuth URLs must come from whitelisted constants rather than being hardcoded in components.
+5. Do not display internal responses, tokens, stack traces, or sensitive details in UI error messages.
+6. Validate product data before sending it, and validate the response again before adding it to state.
+7. Implement roles and permissions to distinguish between users who may only view data, enter transactions, correct transactions, or manage the workspace.
 
-## Kriteria Selesai
+## Completion Criteria
 
-- Customer dapat login dan logout menggunakan Google OAuth.
-- Login gagal dapat dicoba kembali tanpa reload paksa.
-- Spreadsheet yang sudah ada dapat ditemukan secara konsisten.
-- Spreadsheet baru hanya dibuat ketika belum tersedia dan tidak terduplikasi saat retry.
-- Customer dapat membuat, membaca, memperbarui, dan menghapus produk.
-- Customer dapat melihat stok, mencatat barang masuk, dan membuat mutasi stok.
-- Dashboard menampilkan ringkasan produk, stok, stok rendah, dan aktivitas terbaru.
-- Perubahan produk dan transaksi stok tersimpan serta dapat dibaca kembali dari spreadsheet.
-- Stok terkini dapat dihitung ulang secara akurat dari ledger transaksi.
-- Input bersamaan dari user berbeda tidak saling menimpa dan tidak menghasilkan transaksi ganda.
-- Loading, empty, success, dan error state tersedia pada setiap proses utama.
-- Tidak ada credential atau data sensitif yang bocor ke source code, client log, maupun UI.
-- Flow aman dari duplicate request dan stale response.
+- Customers can sign in and sign out using Google OAuth.
+- A failed sign-in can be retried without a forced page reload.
+- An existing spreadsheet can be found consistently.
+- A new spreadsheet is created only when one is not already available and is not duplicated during retries.
+- Customers can create, read, update, and delete products.
+- Customers can view inventory, record incoming goods, and create stock movements.
+- The dashboard displays summaries of products, inventory, low-stock products, and recent activity.
+- Product changes and inventory transactions are stored in and can be read back from the spreadsheet.
+- Current inventory can be recalculated accurately from the transaction ledger.
+- Concurrent input from different users does not overwrite other input or produce duplicate transactions.
+- Loading, empty, success, and error states are available for every main process.
+- No credentials or sensitive data are leaked into source code, client logs, or the UI.
+- The flow is protected against duplicate requests and stale responses.

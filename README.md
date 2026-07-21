@@ -1,31 +1,30 @@
 # Stock Sheets
 
-Buku stok sederhana berbasis Google Sheets untuk UMKM. Tidak ada database tambahan: produk dan
-seluruh pergerakan stok tersimpan di spreadsheet milik pengguna.
+A simple Google Sheets-based stock book for small businesses. No additional database is required:
+products and all stock movements are stored in the user's own spreadsheet.
 
 ![Stock Sheets login](docs/screenshots/login.png)
 
-## Kenapa Stock Sheets?
+## Why Stock Sheets?
 
-- **Tanpa database** — Google Sheets menjadi media penyimpanan dan ledger stok.
-- **Data tetap milik pengguna** — aplikasi hanya mengakses spreadsheet yang dibuat atau dipilih
-  melalui aplikasi.
-- **Mudah diaudit** — stok dihitung dari riwayat barang masuk dan keluar, bukan angka yang ditimpa.
-- **Sumber terbuka** — bebas dipelajari, dikembangkan, dan digunakan sebagai fondasi kebutuhan
-  UMKM.
+- **No database** — Google Sheets serves as the storage medium and stock ledger.
+- **Users keep ownership of their data** — the app only accesses spreadsheets created or selected
+  through the app.
+- **Easy to audit** — stock is calculated from inbound and outbound history, not overwritten values.
+- **Open source** — free to study, develop, and use as a foundation for small-business needs.
 
-## Fitur
+## Features
 
-- Login dan reconnect menggunakan Google OAuth.
-- CRUD master produk.
-- Pencatatan stok masuk dan stok keluar.
-- Preview stok sebelum dan sesudah transaksi.
-- Pencegahan stok keluar melebihi stok tersedia.
-- Riwayat transaksi dengan filter harian, mingguan, bulanan, dan rentang custom.
-- Ringkasan produk aktif, barang hampir habis, dan mutasi hari ini.
-- Tombol langsung untuk membuka spreadsheet pengguna.
+- Login and reconnect using Google OAuth.
+- Product master CRUD.
+- Inbound and outbound stock recording.
+- Stock preview before and after transactions.
+- Prevention of outbound stock exceeding available stock.
+- Transaction history with daily, weekly, monthly, and custom range filters.
+- Summary of active products, low-stock items, and today's movements.
+- Direct button to open the user's spreadsheet.
 
-## Cara Kerja
+## How It Works
 
 ```text
 Browser
@@ -37,50 +36,50 @@ Google OAuth
 Google Sheets API
    │
    ▼
-Spreadsheet pengguna
+User spreadsheet
 ```
 
-1. Pengguna login menggunakan akun Google.
-2. Aplikasi meminta akses minimum `drive.file` ketika spreadsheet akan digunakan.
-3. Aplikasi mencari atau membuat spreadsheet khusus Stock Sheets.
-4. Produk disimpan sebagai master data dan transaksi stok ditambahkan sebagai ledger append-only.
-5. Stok saat ini dihitung dengan rumus `total masuk - total keluar`.
+1. The user signs in with a Google account.
+2. The app requests the minimum `drive.file` access when a spreadsheet will be used.
+3. The app finds or creates a dedicated Stock Sheets spreadsheet.
+4. Products are stored as master data, and stock transactions are appended to an append-only ledger.
+5. Current stock is calculated with the `total inbound - total outbound` formula.
 
-## Struktur Spreadsheet
+## Spreadsheet Structure
 
-| Sheet | Fungsi |
-| --- | --- |
-| `Products` | Master produk, satuan, dan batas stok minimum |
-| `StockMovements` | Ledger seluruh transaksi masuk dan keluar |
-| `StockSnapshots` | Tempat cache stok jika nantinya diperlukan |
-| `AppMetadata` | Versi skema dan metadata aplikasi |
+| Sheet            | Purpose                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `Products`       | Product master data, units, and minimum stock thresholds |
+| `StockMovements` | Ledger for all inbound and outbound transactions         |
+| `StockSnapshots` | Stock cache location if needed in the future             |
+| `AppMetadata`    | Schema version and application metadata                  |
 
-`StockMovements` adalah sumber kebenaran. Setiap transaksi memiliki ID, idempotency key, produk,
-jenis, jumlah, catatan, status, pengguna, dan waktu pencatatan.
+`StockMovements` is the source of truth. Each transaction has an ID, idempotency key, product,
+type, quantity, note, status, user, and recorded timestamp.
 
-## Arsitektur
+## Architecture
 
 ```text
 src/
-├── api/          # Komunikasi Google OAuth, Drive, dan Sheets API
-├── components/   # Komponen presentasi dan interaksi
-├── constants/    # Endpoint serta definisi sheet yang diizinkan
-├── lib/          # Utilitas murni
-├── router/       # Routing dan penjagaan sesi
-├── stores/       # State, loading, error, concurrency, dan orchestration Pinia
-├── types/        # Kontrak TypeScript
-└── views/        # Login dan workspace utama
+├── api/          # Google OAuth, Drive, and Sheets API communication
+├── components/   # Presentation and interaction components
+├── constants/    # Endpoints and allowed sheet definitions
+├── lib/          # Pure utilities
+├── router/       # Routing and session guards
+├── stores/       # State, loading, error, concurrency, and Pinia orchestration
+├── types/        # TypeScript contracts
+└── views/        # Login and main workspace
 ```
 
-Komponen tidak memanggil Google API secara langsung. API caller berada di `src/api`, sedangkan
-state asynchronous dan aturan bisnis dikelola oleh Pinia store.
+Components do not call Google APIs directly. API callers live in `src/api`, while asynchronous
+state and business rules are managed by Pinia stores.
 
-## Menjalankan dalam 5 Menit
+## Run in 5 Minutes
 
-Persyaratan:
+Requirements:
 
-- Node.js `^22.18.0` atau `>=24.12.0`
-- Proyek Google Cloud dengan Google Drive API dan Google Sheets API aktif
+- Node.js `^22.18.0` or `>=24.12.0`
+- A Google Cloud project with Google Drive API and Google Sheets API enabled
 
 ```sh
 npm install
@@ -88,71 +87,71 @@ cp .env.example .env
 npm run dev
 ```
 
-Buka `http://localhost:3000`.
+Open `http://localhost:3000`.
 
-Isi `.env` dengan OAuth Client ID milik Anda:
+Fill `.env` with your OAuth Client ID:
 
 ```env
 VITE_GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 ```
 
-Jangan pernah menambahkan client secret ke aplikasi frontend atau repository.
+Never add a client secret to the frontend application or repository.
 
-## Konfigurasi Google Cloud
+## Google Cloud Configuration
 
-1. Buat atau pilih project di Google Cloud Console.
-2. Aktifkan **Google Drive API** dan **Google Sheets API**.
-3. Konfigurasikan OAuth consent screen.
-4. Buat OAuth Client ID bertipe **Web application**.
-5. Tambahkan `http://localhost:3000` sebagai Authorized JavaScript origin.
-6. Untuk deployment, tambahkan domain produksi sebagai Authorized JavaScript origin.
+1. Create or select a project in Google Cloud Console.
+2. Enable **Google Drive API** and **Google Sheets API**.
+3. Configure the OAuth consent screen.
+4. Create an OAuth Client ID of type **Web application**.
+5. Add `http://localhost:3000` as an Authorized JavaScript origin.
+6. For deployment, add the production domain as an Authorized JavaScript origin.
 
-Untuk verifikasi aplikasi Google OAuth, gunakan halaman publik berikut sebagai URL kebijakan
-privasi pada layar persetujuan:
+For Google OAuth app verification, use the following public page as the privacy policy URL on the
+consent screen:
 
 ```text
-https://domain-produksi-anda/privacy
+https://your-production-domain/privacy
 ```
 
-Pastikan domain tersebut sudah diverifikasi kepemilikannya dan alamat dukungan pada Google Cloud
-Console tetap aktif.
+Make sure ownership of that domain has been verified and the support email address in Google Cloud
+Console remains active.
 
-Aplikasi memakai scope `drive.file`, sehingga akses dibatasi ke file yang dibuat atau secara
-eksplisit diberikan kepada aplikasi.
+The app uses the `drive.file` scope, so access is limited to files created by or explicitly granted
+to the app.
 
-## Perintah
+## Commands
 
 ```sh
-npm run dev             # Server pengembangan
-npm run build           # Type-check dan production build
+npm run dev             # Development server
+npm run build           # Type-check and production build
 npm run test:unit -- --run
 npm run format
 ```
 
-## Penerapan
+## Deployment
 
-Bangun aplikasi dengan `npm run build`, lalu terapkan hasilnya sebagai aplikasi satu halaman.
-Pastikan platform mengarahkan rute cadangan ke `index.html` dan domain produksi sudah terdaftar di
-daftar asal JavaScript yang diizinkan pada Google OAuth.
+Build the app with `npm run build`, then deploy the output as a single-page application. Make sure
+the platform routes fallback requests to `index.html` and the production domain is registered in
+the list of allowed JavaScript origins in Google OAuth.
 
-Variabel lingkungan produksi yang dibutuhkan:
+Required production environment variable:
 
 ```text
 VITE_GOOGLE_CLIENT_ID
 ```
 
-## Keamanan dan Sesi
+## Security and Sessions
 
-- Access token Google disimpan di `sessionStorage`, bukan `localStorage`.
-- Profil dan identifier spreadsheet disimpan untuk memulihkan workspace setelah reconnect.
-- URL Google API dibatasi melalui allowlist.
-- Response lama diabaikan atau dibatalkan untuk mencegah race condition.
-- Mutasi stok menggunakan ledger append-only dan idempotency key.
+- Google access tokens are stored in `sessionStorage`, not `localStorage`.
+- Profiles and spreadsheet identifiers are stored to restore the workspace after reconnecting.
+- Google API URLs are restricted through an allowlist.
+- Stale responses are ignored or canceled to prevent race conditions.
+- Stock mutations use an append-only ledger and idempotency keys.
 
-## Berkontribusi
+## Contributing
 
-Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk cara menyiapkan perubahan dan standar kualitas.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to prepare changes and quality standards.
 
-## Lisensi
+## License
 
-Dirilis dengan [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).

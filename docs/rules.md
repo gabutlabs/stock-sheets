@@ -1,57 +1,57 @@
 # Rules
 
-1. Jangan pernah membaca file `.env`. Hanya file `.env.example` yang boleh dibaca.
-2. Ikuti struktur yang sudah ada dan jangan mengubah kode tanpa perintah apa pun.
-3. Selalu utamakan best practice, konsistensi, keterbacaan, keamanan, dan kemudahan pemeliharaan.
+1. Never read the `.env` file. Only the `.env.example` file may be read.
+2. Follow the existing structure and do not modify code without explicit instructions.
+3. Always prioritize best practices, consistency, readability, security, and maintainability.
 
-## Arsitektur API dan State Management
+## API Architecture and State Management
 
-1. Karena proyek menggunakan Pinia, letakkan logic dan pengelolaan state yang berkaitan dengan API di Pinia store yang sesuai.
-2. Semua API caller harus diletakkan di dalam folder `api`. Komponen, halaman, dan composable tidak boleh memanggil endpoint secara langsung.
-3. Semua base URL, endpoint, dan URL eksternal yang diizinkan harus didefinisikan melalui constant dan masuk ke whitelist. Hindari hardcoded URL yang tersebar di source code.
-4. Pisahkan tanggung jawab dengan jelas:
-   - Folder `api` menangani request dan response API.
-   - Pinia menangani state, loading, error, caching, dan orchestration logic.
-   - Komponen hanya menangani presentasi dan interaksi pengguna.
-5. Gunakan tipe data yang jelas untuk request, response, state, dan error. Hindari `any` kecuali benar-benar diperlukan dan disertai alasan.
-6. Normalisasi penanganan error API dan tampilkan pesan yang aman serta mudah dipahami tanpa membocorkan detail internal.
+1. Because the project uses Pinia, place API-related logic and state management in the appropriate Pinia store.
+2. All API callers must be placed in the `api` folder. Components, pages, and composables must not call endpoints directly.
+3. All base URLs, endpoints, and permitted external URLs must be defined as constants and added to a whitelist. Avoid hardcoded URLs scattered throughout the source code.
+4. Separate responsibilities clearly:
+   - The `api` folder handles API requests and responses.
+   - Pinia handles state, loading, errors, caching, and orchestration logic.
+   - Components handle presentation and user interaction only.
+5. Use clear data types for requests, responses, state, and errors. Avoid `any` unless it is strictly necessary and accompanied by a justification.
+6. Standardize API error handling and display safe, easy-to-understand messages without exposing internal details.
 
-## Komponen UI dan Styling
+## UI Components and Styling
 
-1. Usahakan setiap komponen bersifat reusable, memiliki satu tanggung jawab yang jelas, dan tidak bergantung secara tidak perlu pada halaman tertentu.
-2. Pecah komponen yang besar atau kompleks menjadi komponen-komponen kecil berdasarkan tanggung jawab, perilaku, dan bagian UI yang dapat digunakan kembali.
-3. Jangan memecah komponen secara berlebihan. Pertahankan logic dan markup sederhana dalam satu komponen jika pemisahan tidak meningkatkan keterbacaan, pengujian, atau penggunaan ulang.
-4. Gunakan props, events, slots, dan composable dengan kontrak yang jelas. Hindari coupling langsung antarkomponen dan prop drilling yang berlebihan.
-5. Gunakan Tailwind CSS sebagai pendekatan utama untuk styling. Pelajari dan ikuti konfigurasi, versi, design token, breakpoint, serta pola utility yang digunakan proyek sebelum membuat style baru.
-6. Gunakan komponen shadcn-vue sebagai fondasi UI jika komponen yang dibutuhkan tersedia. Sesuaikan melalui API, variant, dan design token yang disediakan tanpa menduplikasi atau mengubah source komponen dasar secara sembarangan.
-7. Hindari arbitrary value, inline style, CSS duplikat, dan class berulang jika dapat digantikan oleh design token, utility standar, variant, atau komponen reusable.
-8. Pastikan komponen responsif, accessible, keyboard-friendly, dan memiliki state visual yang jelas untuk loading, disabled, error, empty, hover, dan focus.
-9. Pertahankan konsistensi warna, spacing, typography, radius, icon, dan pola interaksi di seluruh aplikasi.
-10. Gunakan Lucide Vue untuk seluruh ikon UI. Pilih ikon berdasarkan makna yang paling sesuai, gunakan ukuran dan ketebalan garis yang konsisten, serta jangan mencampur library ikon lain tanpa kebutuhan dan perintah yang jelas.
+1. Aim for every component to be reusable, have a single clear responsibility, and avoid unnecessary dependencies on a specific page.
+2. Break large or complex components into smaller components based on responsibility, behavior, and reusable UI sections.
+3. Do not split components excessively. Keep simple logic and markup in a single component when separating them would not improve readability, testability, or reuse.
+4. Use props, events, slots, and composables with clear contracts. Avoid direct coupling between components and excessive prop drilling.
+5. Use Tailwind CSS as the primary styling approach. Review and follow the project's configuration, version, design tokens, breakpoints, and utility patterns before creating new styles.
+6. Use shadcn-vue components as the UI foundation when the required components are available. Customize them through the provided APIs, variants, and design tokens without arbitrarily duplicating or modifying the source of base components.
+7. Avoid arbitrary values, inline styles, duplicate CSS, and repeated classes when they can be replaced with design tokens, standard utilities, variants, or reusable components.
+8. Ensure components are responsive, accessible, keyboard-friendly, and have clear visual states for loading, disabled, error, empty, hover, and focus.
+9. Maintain consistency in colors, spacing, typography, border radius, icons, and interaction patterns throughout the application.
+10. Use Lucide Vue for all UI icons. Choose icons based on the most appropriate meaning, use consistent sizes and stroke widths, and do not mix in other icon libraries without a clear need and explicit instructions.
 
-## Concurrency dan Konsistensi Data
+## Concurrency and Data Consistency
 
-1. Hindari race condition pada setiap proses asynchronous.
-2. Batalkan atau abaikan stale request ketika request baru menggantikannya.
-3. Cegah duplicate submission dan request ganda dengan loading guard, request deduplication, debounce, throttle, atau idempotency key sesuai kebutuhan.
-4. Pastikan response lama tidak menimpa state yang lebih baru. Gunakan request ID, timestamp, abort controller, atau mekanisme lain yang sesuai.
-5. Selalu bersihkan loading state dan resource asynchronous dengan `finally` atau lifecycle cleanup yang tepat.
+1. Avoid race conditions in every asynchronous process.
+2. Cancel or ignore stale requests when a new request supersedes them.
+3. Prevent duplicate submissions and requests by using loading guards, request deduplication, debounce, throttle, or idempotency keys as appropriate.
+4. Ensure older responses do not overwrite newer state. Use request IDs, timestamps, abort controllers, or another appropriate mechanism.
+5. Always clean up loading states and asynchronous resources using `finally` or the appropriate lifecycle cleanup.
 
-## Keamanan
+## Security
 
-1. Jangan menyimpan credential, token, API key, password, secret, atau data sensitif di source code, repository, log, URL, maupun client storage tanpa penilaian risiko keamanan yang jelas.
-2. Jangan pernah melakukan commit terhadap credential atau secret. Gunakan environment variable dan secret manager yang sesuai; dokumentasikan hanya nama variabelnya di `.env.example` tanpa nilai rahasia.
-3. Jangan mencetak token, credential, payload sensitif, atau response sensitif ke console dan log.
-4. Validasi dan sanitasi seluruh input dari pengguna maupun data eksternal sebelum digunakan.
-5. Terapkan prinsip least privilege dan hanya kirim data yang benar-benar dibutuhkan.
-6. Jangan mengekspos pesan error internal, stack trace, konfigurasi, atau detail infrastruktur kepada pengguna.
+1. Do not store credentials, tokens, API keys, passwords, secrets, or sensitive data in source code, repositories, logs, URLs, or client storage without a clear security risk assessment.
+2. Never commit credentials or secrets. Use appropriate environment variables and secret managers; document only the variable names in `.env.example`, without secret values.
+3. Do not print tokens, credentials, sensitive payloads, or sensitive responses to the console or logs.
+4. Validate and sanitize all user input and external data before use.
+5. Apply the principle of least privilege and send only the data that is strictly required.
+6. Do not expose internal error messages, stack traces, configuration, or infrastructure details to users.
 
-## Kualitas Perubahan
+## Change Quality
 
-1. Jangan mengubah public API, struktur data, dependency, atau perilaku yang sudah ada tanpa perintah atau kebutuhan yang jelas.
-2. Buat perubahan sekecil dan sefokus mungkin. Hindari refactor yang tidak berkaitan dengan tugas.
-3. Jangan menambahkan dependency baru jika kebutuhan dapat dipenuhi dengan utilitas atau dependency yang sudah tersedia.
-4. Ikuti pola penamaan, struktur folder, formatting, linting, typing, dan testing yang sudah digunakan proyek.
-5. Tambahkan atau perbarui test untuk perubahan logic penting, terutama API, Pinia store, error handling, dan proses asynchronous.
-6. Pastikan lint, type-check, dan test yang relevan lulus sebelum perubahan dinyatakan selesai.
-7. Pertahankan backward compatibility kecuali perubahan breaking memang diperintahkan.
+1. Do not change existing public APIs, data structures, dependencies, or behavior without explicit instructions or a clear need.
+2. Keep changes as small and focused as possible. Avoid refactoring that is unrelated to the task.
+3. Do not add new dependencies when the requirement can be met with existing utilities or dependencies.
+4. Follow the naming patterns, folder structure, formatting, linting, typing, and testing practices already used by the project.
+5. Add or update tests for important logic changes, especially those involving APIs, Pinia stores, error handling, and asynchronous processes.
+6. Ensure all relevant linting, type checks, and tests pass before declaring a change complete.
+7. Maintain backward compatibility unless a breaking change is explicitly requested.
